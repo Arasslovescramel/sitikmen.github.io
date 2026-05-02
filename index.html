@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Stickman Game</title>
+
+<style>
+body {
+    margin: 0;
+    background: linear-gradient(#1e1e1e, #2e2e2e);
+    color: white;
+    font-family: Arial;
+    font-size: 18px;
+}
+
+/* UI */
+#gold, #nameBox {
+    position: absolute;
+    left: 20px;
+    font-size: 22px;
+}
+
+#gold { top: 20px; }
+#nameBox { top: 70px; }
+
+#shopBtn {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    padding: 12px 20px;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+/* STICKMAN */
+#stickman {
+    position: absolute;
+    width: 140px;
+    height: 260px;
+    cursor: grab;
+}
+
+/* HEAD */
+.head {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: #fff;
+    margin: auto;
+    position: relative;
+}
+
+/* Eyes */
+.eye {
+    width: 8px;
+    height: 8px;
+    background: black;
+    border-radius: 50%;
+    position: absolute;
+    top: 20px;
+}
+
+.eye.left { left: 18px; }
+.eye.right { right: 18px; }
+
+/* Smile */
+.mouth {
+    width: 25px;
+    height: 12px;
+    border-bottom: 3px solid black;
+    border-radius: 0 0 20px 20px;
+    position: absolute;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+/* Body */
+.body {
+    width: 10px;
+    height: 100px;
+    background: white;
+    margin: auto;
+}
+
+/* Arms */
+.arm {
+    width: 60px;
+    height: 6px;
+    background: white;
+    position: absolute;
+    top: 110px;
+}
+
+.arm.left {
+    left: 10px;
+    transform: rotate(25deg);
+}
+
+.arm.right {
+    right: 10px;
+    transform: rotate(-25deg);
+}
+
+/* Legs */
+.leg {
+    width: 60px;
+    height: 6px;
+    background: white;
+    position: absolute;
+    bottom: 0;
+}
+
+.leg.left {
+    left: 20px;
+    transform: rotate(20deg);
+}
+
+.leg.right {
+    right: 20px;
+    transform: rotate(-20deg);
+}
+
+/* SHOP */
+#shop {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 25vw;
+    min-width: 300px;
+    height: 100vh;
+    background: #333;
+    padding: 15px;
+    display: none;
+    resize: both;
+    overflow: auto;
+    border-left: 3px solid #555;
+}
+
+.item {
+    background: #444;
+    margin: 10px 0;
+    padding: 10px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="gold">Altın: 100</div>
+
+<div id="nameBox">
+    İsim: <span id="playerName">Oyuncu</span><br>
+    <input id="nameInput" placeholder="Yeni isim">
+    <button onclick="changeName()">Değiştir</button>
+    <div id="cooldown"></div>
+</div>
+
+<button id="shopBtn">Dükkan</button>
+
+<!-- STICKMAN -->
+<div id="stickman">
+    <div class="head" id="head">
+        <div class="eye left"></div>
+        <div class="eye right"></div>
+        <div class="mouth"></div>
+    </div>
+    <div class="body" id="body"></div>
+
+    <div class="arm left" id="arms"></div>
+    <div class="arm right"></div>
+
+    <div class="leg left" id="legs"></div>
+    <div class="leg right"></div>
+</div>
+
+<!-- SHOP -->
+<div id="shop">
+    <button onclick="showTab('clothes')">Alt/Üst</button>
+    <button onclick="showTab('accessories')">Aksesuar</button>
+    <button onclick="showTab('gloves')">Eldiven</button>
+
+    <div id="shopContent"></div>
+</div>
+
+<script>
+let gold = 100;
+let canChangeName = true;
+let cooldownTime = 89;
+
+const goldText = document.getElementById("gold");
+const shop = document.getElementById("shop");
+
+document.getElementById("shopBtn").onclick = () => {
+    shop.style.display = shop.style.display === "none" ? "block" : "none";
+};
+
+/* SHOP */
+const items = {
+    clothes: [
+        { name: "Kırmızı Üst", price: 20, apply: () => body.style.background = "red" },
+        { name: "Mavi Alt", price: 20, apply: () => legs.style.background = "blue" }
+    ],
+    accessories: [
+        { name: "Sarı Kafa", price: 30, apply: () => head.style.background = "yellow" },
+        { name: "Gözlük", price: 25, apply: () => head.style.border = "4px solid black" }
+    ],
+    gloves: [
+        { name: "Siyah Eldiven", price: 15, apply: () => arms.style.background = "black" },
+        { name: "Yeşil Eldiven", price: 15, apply: () => arms.style.background = "green" }
+    ]
+};
+
+function showTab(tab) {
+    const container = document.getElementById("shopContent");
+    container.innerHTML = "";
+
+    items[tab].forEach(item => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerText = item.name + " - " + item.price;
+
+        div.onclick = () => {
+            if (gold >= item.price) {
+                gold -= item.price;
+                goldText.innerText = "Altın: " + gold;
+                item.apply();
+            } else {
+                alert("Altın yok!");
+            }
+        };
+
+        container.appendChild(div);
+    });
+}
+
+/* DRAG */
+const stickman = document.getElementById("stickman");
+let dragging = false;
+
+stickman.onmousedown = () => dragging = true;
+document.onmouseup = () => dragging = false;
+
+document.onmousemove = (e) => {
+    if (dragging) {
+        stickman.style.left = e.clientX + "px";
+        stickman.style.top = e.clientY + "px";
+    }
+};
+
+/* NAME SYSTEM */
+function changeName() {
+    if (!canChangeName) return;
+
+    const input = document.getElementById("nameInput").value;
+    if (input.trim() === "") return;
+
+    document.getElementById("playerName").innerText = input;
+
+    canChangeName = false;
+    startCooldown();
+}
+
+function startCooldown() {
+    let time = cooldownTime;
+    const cdText = document.getElementById("cooldown");
+
+    const interval = setInterval(() => {
+        let min = Math.floor(time / 60);
+        let sec = time % 60;
+
+        cdText.innerText = `Bekleme: ${min}:${sec < 10 ? "0"+sec : sec}`;
+
+        time--;
+
+        if (time < 0) {
+            clearInterval(interval);
+            cdText.innerText = "Hazır!";
+            canChangeName = true;
+        }
+    }, 1000);
+}
+</script>
+
+</body>
+</html>
